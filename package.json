@@ -1,0 +1,15 @@
+{
+  "name": "script-divisor-de-horas",
+  "version": "1.5.0",
+  "type": "module",
+  "main": "script.js",
+  "scripts": {
+    "script": "node --no-warnings script.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "googleapis": "^144.0.0",
+    "open": "^10.1.0",
+    "pdfjs-dist": "^4.9.155"
+  }
+}

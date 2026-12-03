@@ -1,0 +1,13 @@
+/node_modules/
+.DS_Store
+
+# Credenciais do Google: nunca versionar.
+/keys/
+token.json
+
+# Fichas financeiras de clientes (dados pessoais, LGPD e sigilo profissional).
+/input/**/*.pdf
+/input/processados/
+
+# Relatórios gerados (contêm nomes de clientes).
+/relatorios/
