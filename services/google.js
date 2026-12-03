@@ -19,7 +19,7 @@ import {
   buildPeriod,
   competencia,
   mesesTrabalhados,
-  ultimoDiaDoMes,
+  primeiroDiaDoMes,
 } from './periodo.js';
 
 const credentials = JSON.parse(fs.readFileSync(paths.google.clientSecret, 'utf-8'));
@@ -518,7 +518,7 @@ async function shadeRows({ sheets, spreadsheetId, ranges }) {
 }
 
 /**
- * Grava a "Data final" da aba de astreintes (regra 7): último dia da
+ * Grava a "Data final" da aba de astreintes (regra 7): primeiro dia da
  * competência em que o devido passou a ser igual ao pago, com nota.
  */
 async function fillAstreintes({ sheets, spreadsheetId, period }) {
@@ -556,7 +556,7 @@ async function fillAstreintes({ sheets, spreadsheetId, period }) {
     spreadsheetId,
     range: `'${title}'!${letter}2`,
     valueInputOption: 'USER_ENTERED',
-    requestBody: { values: [[ultimoDiaDoMes(period.fim)]] },
+    requestBody: { values: [[primeiroDiaDoMes(period.fim)]] },
   });
 
   return [{
@@ -564,7 +564,7 @@ async function fillAstreintes({ sheets, spreadsheetId, period }) {
     row: 2,
     col,
     text: `Correção implantada na folha de ${competencia(period.fim)} (primeiro mês com devido igual ao pago). `
-      + 'O dia exato não aparece na ficha: usado o último dia do mês. Conferir.',
+      + 'Termo final das astreintes: 1º dia do mês da correção. Conferir.',
   }];
 }
 

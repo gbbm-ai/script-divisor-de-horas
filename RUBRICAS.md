@@ -4,7 +4,7 @@ Este documento registra **como o script trata cada rubrica da ficha financeira e
 
 - **Responsável pela aprovação:** _(preencher: sócio responsável pela tese)_
 - **Responsável pela manutenção:** _(preencher)_
-- **Última revisão:** 03/12/2026 (versão 1.5.2 do script)
+- **Última revisão:** 03/12/2026 (versão 1.5.3 do script)
 
 ## Regra geral
 
@@ -93,7 +93,7 @@ Regras do manual MMCC, decididas em 02/12/2026:
    - "Total de adicional noturno" soma só os meses do período.
    - "Meses trabalhados" conta os meses do ano **civil** com subsídio `126.00` pago. Férias e meses sem horas contam.
    - **Decisão (02/12/2026):** o ano do início conta inteiro. Exemplo: início em 12/2021 = 12 meses em 2021, como na conferência manual, e não 1 mês. A ficha financeira não traz "01 - ATIVO" (a situação aparece como "Não informada"), por isso o subsídio é a prova de atividade.
-6. **Astreintes, "Data final":** último dia da competência da correção (ex.: 30/04/2024), com nota "correção implantada na folha de 04/2024".
+6. **Astreintes, "Data final":** 1º dia do mês da correção (ex.: 01/04/2024), com nota "correção implantada na folha de 04/2024". Termo final das astreintes.
 
 Caso de referência: `test/caso-12-2026.test.js`, de uma servidora da Saúde. A aba de diferenças vai de 01/2020 a 04/2024, com 23 meses prescritos e 29 não prescritos. O 13º de 2022 e 2023 e as férias de 2023 batem com a conferência manual. Como os prescritos entram, as férias de 2022 passam a somar 12 meses (06/2021 a 05/2022) em vez de 6.
 
@@ -106,7 +106,7 @@ Desde a versão 1.3.0, o script deixa notas nas células da planilha. As notas a
 | Diferença do adicional noturno (B, C, D, E, I) | O valor do mês é soma de mais de uma rubrica. A nota lista os códigos e os valores |
 | Gratificação natalina, coluna B (13º pago) | O 13º é soma de mais de um código, ou algum código foi excluído (ex.: `200.60`) |
 | Gratificação natalina, coluna D (Meses trabalhados) | O ano teve subsídio em menos de 12 meses |
-| Astreíntes, Data final | Competência da correção (o dia exato não está na ficha) |
+| Astreíntes, Data final | 1º dia do mês da correção (o dia exato da implantação não está na ficha) |
 | Terço de férias, coluna D | Explica o preenchimento automático, ou pede preenchimento manual |
 | Qualquer célula das três abas de cálculo | O valor calculado é negativo: **"Conferir"**. As colunas de diferença não ficam mais negativas (ver período e regras de cálculo) |
 
@@ -152,6 +152,7 @@ Desde a versão 1.3.0, o script deixa notas nas células da planilha. As notas a
 |---|---|---|---|
 | 03/12/2026 | 1.5.1 | Terço de férias: uma linha por pagamento (1 ou mais férias no ano), janela desde o pagamento anterior (máx. 12 meses), divisor sempre 3 (sai o "3 × N"); pendências para razão 133 ÷ subsídio abaixo de 0,15, subsídio zero e dois 133 no mesmo mês; conferido em 245 planilhas manuais | _(preencher)_ |
 | 03/12/2026 | 1.5.2 | Terço de férias: pagamento parcial (razão 133 ÷ subsídio abaixo de 0,15) tem diferença proporcional (C ÷ I) × F, em vez de J − C; replica as 3 planilhas manuais com duas férias (todas as linhas de segunda férias iguais) | _(preencher)_ |
+| 03/12/2026 | 1.5.3 | Astreintes: termo final (Data final) passa a ser o 1º dia do mês da correção, em vez do último | _(preencher)_ |
 | 02/12/2026 | 1.5.0 | Decisão: meses prescritos ficam no cálculo, em cinza e com nota (marco = 5 anos antes da geração), para servir a cumprimentos de sentença | _(preencher)_ |
 | 02/12/2026 | 1.5.0 | Período até a correção; diferenças nunca negativas; abas anuais só com anos completos antes da correção; 13º soma 79.xx; meses trabalhados automáticos; Terço desde o início do período; data final das astreintes | _(preencher)_ |
 | 02/12/2026 | 1.4.0 | Decisão: 13º pago de 2022 em diante = só o valor da ficha (sem acréscimo manual) | _(preencher)_ |

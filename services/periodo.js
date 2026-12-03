@@ -20,11 +20,8 @@ const monthKey = ({ year, month }) => year * 12 + month;
 /** Competência no formato 04/2024 (month é 0-11). */
 export const competencia = ({ year, month }) => `${String(month + 1).padStart(2, '0')}/${year}`;
 
-/** Último dia do mês, dd/mm/aaaa. */
-export const ultimoDiaDoMes = ({ year, month }) => {
-  const day = new Date(year, month + 1, 0).getDate();
-  return `${String(day).padStart(2, '0')}/${String(month + 1).padStart(2, '0')}/${year}`;
-};
+/** Primeiro dia do mês, dd/mm/aaaa. */
+export const primeiroDiaDoMes = ({ year, month }) => `01/${String(month + 1).padStart(2, '0')}/${year}`;
 
 /** Marco da prescrição quinquenal: mesmo mês, 5 anos antes da geração. */
 export function inicioDaPrescricao(geradoEm = new Date()) {

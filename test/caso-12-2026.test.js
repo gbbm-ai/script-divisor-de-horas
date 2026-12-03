@@ -15,7 +15,7 @@ import {
   filtrarPeloPeriodo,
   inicioDaPrescricao,
   mesesTrabalhados,
-  ultimoDiaDoMes,
+  primeiroDiaDoMes,
 } from '../services/periodo.js';
 import {
   TABS,
@@ -180,8 +180,8 @@ test('alertas e somas fora do período não aparecem', () => {
   assert.ok(!r.somadas[2025]);
 });
 
-test('regra 7: data final = último dia da competência da correção', () => {
-  assert.equal(ultimoDiaDoMes(period.fim), '30/04/2024');
+test('regra 7: data final = 1º dia do mês da correção', () => {
+  assert.equal(primeiroDiaDoMes(period.fim), '01/04/2024');
 });
 
 test('mês com horas mas sem remuneração nem pagamento (0 = 0) não encerra', () => {
