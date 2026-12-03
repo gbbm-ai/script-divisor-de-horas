@@ -20,7 +20,7 @@ Certifique-se de atender aos seguintes requisitos antes de executar o script:
 
 ### Passo-a-passo para a execução do script
 1. **Fazer o download do .zip do projeto**:
-Vá até a área de "Releases" deste projeto [neste link](https://github.com/martorelliadvogados/script-divisor-de-horas/releases) e baixe a última versão do `Source code (zip)`.
+Vá até a área de "Releases" deste projeto [neste link](https://github.com/gbbm-ai/script-divisor-de-horas/releases) e baixe a última versão do `Source code (zip)`.
 
 2. **Instalar as dependências**:
 Na primeira vez que for executar o script, execute o seguinte comando no diretório em que o projeto foi extraído (Utilizar o **Terminal** ou o **Prompt de Comando**):
@@ -47,7 +47,8 @@ Ao final, o script grava `relatorios/relatorio-AAAA-MM-DD_HH-MM.csv` (abre no Ex
 - rubricas excluídas, como o `200.60`;
 - rubricas parecidas não mapeadas;
 - linhas cuja soma não bate com a coluna Total;
-- anos com menos de 12 meses de subsídio.
+- anos com menos de 12 meses de subsídio;
+- pendências do Terço de férias (pagamento parcial, subsídio zero, dois 133 no mesmo mês).
 
 **Revise os alertas antes de usar o cálculo.**
 
@@ -64,7 +65,11 @@ A planilha gerada traz **notas nas células** (triângulo no canto; passe o mous
 - anos parciais;
 - **"Conferir"** em todo valor negativo, que também aparece em vermelho na coluna de diferença.
 
-O Réu e as colunas D, E e G do Terço de férias agora são preenchidos automaticamente, inclusive com uma linha por férias quando há mais de uma no ano.
+O Réu e o Terço de férias são preenchidos automaticamente. No Terço de férias:
+- há uma linha por pagamento do adicional de férias (133), inclusive quando há duas ou mais férias no ano;
+- a média do noturno devido vai do pagamento anterior (inclusive) até o mês anterior às férias, no máximo 12 meses;
+- o divisor (coluna H) é sempre 3;
+- a diferença é J − C. Se o 133 for menor que 0,15 do subsídio do mês (pagamento parcial), a diferença é proporcional, (C ÷ I) × F, como nas planilhas manuais, e a linha recebe uma pendência para conferir.
 
 Se a ficha tiver **mais de um vínculo**, o script gera uma planilha por vínculo. Se o PDF juntar **emissões diferentes** do mesmo ano, vale a mais recente. Detalhes em `RUBRICAS.md`.
 
