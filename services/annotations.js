@@ -236,7 +236,7 @@ export function fatorTerco({ pago, subsidio, competencia }) {
     divisor: DIVISOR_TERCO,
     razao,
     pendencia: razao < RAZAO_MINIMA
-      ? `PENDÊNCIA: 133 fora do padrão em ${competencia}: razão ${fmtRazao(razao)} (abaixo de 0,15, provável complemento), conferir manualmente.`
+      ? `PENDÊNCIA: pagamento parcial do terço em ${competencia}: razão ${fmtRazao(razao)} (abaixo de 0,15); diferença proporcional (C ÷ I) × F, conferir manualmente.`
       : null,
   };
 }
@@ -322,7 +322,11 @@ export function buildTercoFill({
         H: divisor,
         I: `=G${row}/H${row}`,
         J: `=F${row}+I${row}`,
-        K: `=MAX(0;J${row}-C${row})`,
+        // Pagamento parcial (razão abaixo de 0,15): como nas planilhas manuais,
+        // o reflexo é proporcional à parte do terço paga, (C ÷ I) × F.
+        K: razao !== null && razao < RAZAO_MINIMA
+          ? `=(C${row}/I${row})*F${row}`
+          : `=MAX(0;J${row}-C${row})`,
       };
       if (divisor === null) {
         // Subsídio zero: só a identificação do pagamento; o resto à mão.
@@ -340,7 +344,8 @@ export function buildTercoFill({
         : '';
       const fator = divisor === null
         ? ''
-        : ` Divisor ${divisor} em H; 133 pago ÷ subsídio do mês = ${fmtRazao(razao)}.`;
+        : ` Divisor ${divisor} em H; 133 pago ÷ subsídio do mês = ${fmtRazao(razao)}.`
+          + (razao < RAZAO_MINIMA ? ' Pagamento parcial: diferença (K) = (C ÷ I) × F.' : '');
       const neighbor = adjacent.length
         ? ` ATENÇÃO: também houve adicional de férias em ${adjacent.map((r) => monthLabel(months, r)).join(' e ')}. `
           + 'Pode ser complemento ou diferença da mesma férias: conferir se deve ser uma linha só.'

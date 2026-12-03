@@ -106,8 +106,10 @@ test('Terço: 133 fora das faixas fica com divisor 3 e pendência', () => {
   assert.equal(p2.cells.C, "='Diferença do adicional noturno'!E11");
   assert.equal(p2.cells.H, 3);
   assert.equal(p2.cells.D, "=SUM('Diferença do adicional noturno'!H6:H10)");
-  assert.deepEqual(pendencias, [{ ano: 2022, mensagem: 'PENDÊNCIA: 133 fora do padrão em 10/2022: razão 0,0498 (abaixo de 0,15, provável complemento), conferir manualmente.' }]);
-  assert.match(notes[1].text, /PENDÊNCIA: 133 fora do padrão em 10\/2022/);
+  assert.deepEqual(pendencias, [{ ano: 2022, mensagem: 'PENDÊNCIA: pagamento parcial do terço em 10/2022: razão 0,0498 (abaixo de 0,15); diferença proporcional (C ÷ I) × F, conferir manualmente.' }]);
+  assert.match(notes[1].text, /PENDÊNCIA: pagamento parcial do terço em 10\/2022/);
+  assert.equal(p1.cells.K, `=MAX(0;J${p1.row}-C${p1.row})`);
+  assert.equal(p2.cells.K, `=(C${p2.row}/I${p2.row})*F${p2.row}`);
   assert.match(notes[0].text, /2 pagamentos de férias no ano \(05\/2022, 10\/2022\)/);
 });
 
@@ -119,7 +121,16 @@ test('Terço: divisor sempre 3; pendência só com razão abaixo de 0,15', () =>
   assert.deepEqual(values.map(({ cells }) => cells.H), [3, 3]);
   assert.match(notes[0].text, /Divisor 3 em H; 133 pago ÷ subsídio do mês = 0,4500\./);
   assert.equal(pendencias.length, 1);
-  assert.match(pendencias[0].mensagem, /08\/2023: razão 0,1400 \(abaixo de 0,15/);
+  assert.match(pendencias[0].mensagem, /08\/2023: razão 0,1400 \(abaixo de 0,15\); diferença proporcional/);
+  // pagamento normal: J − C; pagamento parcial: (C ÷ I) × F, como nas planilhas manuais.
+  assert.equal(values[0].cells.K, `=MAX(0;J${values[0].row}-C${values[0].row})`);
+  assert.equal(values[1].cells.K, `=(C${values[1].row}/I${values[1].row})*F${values[1].row}`);
+  assert.match(notes[1].text, /Pagamento parcial: diferença \(K\) = \(C ÷ I\) × F\./);
+});
+
+test('Terço: pagamento parcial replica a planilha manual (41,04 ÷ 952,44 × 165,72 = 7,14)', () => {
+  const C = 41.04, I = 952.44, F = 165.72;
+  assert.equal(Math.round((C / I) * F * 100) / 100, 7.14);
 });
 
 test('Terço: dois códigos 133 na mesma competência são um pagamento só, com pendência', () => {
