@@ -35,7 +35,7 @@ export function inicioDaPrescricao(geradoEm = new Date()) {
  * Meses do cálculo, já com a linha (1-based) de cada um na aba de diferenças.
  * @returns {{
  *   prescricao: { year: number, month: number },
- *   months: { year, month, row, prescrito, remuneracao, horas, devido, pago, ferias }[],
+ *   months: { year, month, row, prescrito, subsidio, remuneracao, horas, devido, pago, ferias }[],
  *   fim: object|null,
  *   corrigido: boolean,
  *   fichaComecaDepois: boolean,
@@ -50,13 +50,15 @@ export function buildPeriod({ anos, geradoEm = new Date(), divisor, percentual }
     const fields = anos[year];
     for (let month = 0; month < 12; month++) {
       const ferias = fields.adicional_de_ferias?.[month] || 0;
-      const remuneracao = (fields.subsidio?.[month] || 0)
+      const subsidio = fields.subsidio?.[month] || 0;
+      const remuneracao = subsidio
         + (fields.insalubridade?.[month] || 0)
         + (fields.complemento_constitucional?.[month] || 0);
       const horas = fields.horas_adicional_noturno?.[month] || 0;
       all.push({
         year,
         month,
+        subsidio,
         remuneracao,
         horas,
         // Mesma conta da coluna H da planilha: G*(0,5*(F/150)).

@@ -147,11 +147,17 @@ async function main() {
         });
         entry.planilha = spreadsheet.url;
 
-        await populateSpreadsheet({
+        const { pendencias = [] } = await populateSpreadsheet({
           sheets,
           spreadsheetId: spreadsheet.id,
           data: extracted,
           geradoEm,
+        });
+        // Pendências do Terço de férias (razão do 133, subsídio zero, dois
+        // períodos pagos juntos): também ficam em nota na própria linha.
+        pendencias.forEach(({ ano, mensagem }) => {
+          console.log(`  ALERTA ${ano}: ${mensagem}`);
+          entry.alertas.push({ ano: String(ano), tipo: 'terco', mensagem });
         });
 
         entry.status = 'OK';

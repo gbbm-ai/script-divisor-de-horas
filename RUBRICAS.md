@@ -4,7 +4,7 @@ Este documento registra **como o script trata cada rubrica da ficha financeira e
 
 - **Responsável pela aprovação:** _(preencher: sócio responsável pela tese)_
 - **Responsável pela manutenção:** _(preencher)_
-- **Última revisão:** 02/12/2026 (versão 1.5.0 do script)
+- **Última revisão:** 03/12/2026 (versão 1.5.1 do script)
 
 ## Regra geral
 
@@ -120,12 +120,14 @@ Desde a versão 1.3.0, o script deixa notas nas células da planilha. As notas a
 
   Validação de 02/12/2026: a regra reproduziu exatamente **1.314 de 1.413** linhas preenchidas à mão em 245 planilhas (93%). Nas restantes, a maioria é erro de digitação no original. Por exemplo: o intervalo inclui o próprio mês das férias, a coluna E não bate com o intervalo, ou há intervalos malformados como `H45:53`.
 
-  - **Férias fracionadas (decisão de 02/12/2026):** quando o servidor goza mais de uma férias no mesmo ano (ex.: um pedaço em março e outro em outubro), **cada mês com adicional de férias pago (qualquer `133.xx`) é um pedaço**. Cada pedaço vira uma linha, como pede a nota do modelo.
-    - A coluna C de cada linha traz o adicional pago naquele mês.
-    - A janela de noturno de cada pedaço vai desde o pedaço anterior até o mês anterior a ele.
-    - O terço sem reflexo é repartido entre os pedaços: o fator de divisão (H) passa a ser 3 × número de pedaços do ano (6 com dois pedaços).
-    - Pagamentos no mesmo mês (ex.: `133.00` + `133.34` em 05/2025) são um pedaço só.
-    - Exemplo (valores fictícios): pedaço em 05/2022 (`133.00`, 872,25) e pedaço em 10/2022 (`133.30`, 130,21), duas linhas com fator 6.
+  - **Uma ou mais férias no ano (decisão de 03/12/2026, substitui o "3 × N" de 02/12):** um único algoritmo, sem caso especial.
+    - **Pagamentos:** cada mês do período com adicional de férias (`133.xx`; os códigos do mesmo mês são somados) gera uma linha, mesmo que haja dois no ano. O pagamento no primeiro mês do período e os pagamentos depois do fim do período não geram linha.
+    - **Janela:** do pagamento anterior (inclusive; para o 1º, o início do período) até o mês anterior ao pagamento, no máximo 12 meses. Soma o noturno devido (coluna H da aba de diferenças). Meses sem horas contam.
+    - **Divisor (coluna H):** sempre 3. A razão 133 pago ÷ subsídio (`126.xx`) do mês vai na nota da linha e só gera **PENDÊNCIA** "133 fora do padrão" quando fica abaixo de 0,15 (provável complemento). Subsídio zero → PENDÊNCIA e linha sem cálculo.
+    - Conferência de 03/12/2026 em 245 planilhas manuais (1.413 linhas de Terço): o escritório usou divisor 3 em todas. Dos 1.422 pagamentos, só 206 têm razão entre 0,30 e 0,36, nenhum entre 0,15 e 0,19, e 1.148 ficam acima de 0,36 (o Estado calcula o terço sobre base maior que o subsídio). Por isso saíram as faixas do enunciado (0,30–0,36 → 3; 0,15–0,19 → 6) e a pendência ficou restrita à razão abaixo de 0,15. O divisor 6 também deixaria a conta inconsistente: H divide só a remuneração (G), e a média do noturno (F) entraria inteira em cada linha. Nos 70 anos com dois ou mais pagamentos, o escritório fez uma linha por pagamento em 64; a diferença do ano bateu com esta regra em 47 (com o antigo "3 × N", em 1).
+    - **Dois códigos 133 no mesmo mês:** somados num pagamento, com PENDÊNCIA "dois períodos pagos juntos".
+    - As pendências ficam em nota na linha e no relatório.
+    - Todas as linhas recebem as mesmas colunas (A–K), com as fórmulas do modelo (I = G/H, J = F + I, K = MAX(0; J − C)).
   - **Férias em meses seguidos:** a nota avisa que pode ser complemento da mesma férias.
   - **Primeira férias da ficha:** a soma começa no primeiro mês da ficha. Os meses prescritos entram (ver Período do cálculo).
   - **Férias no primeiro mês do período:** fica para preenchimento manual.
@@ -148,6 +150,7 @@ Desde a versão 1.3.0, o script deixa notas nas células da planilha. As notas a
 
 | Data | Versão | Mudança | Responsável |
 |---|---|---|---|
+| 03/12/2026 | 1.5.1 | Terço de férias: uma linha por pagamento (1 ou mais férias no ano), janela desde o pagamento anterior (máx. 12 meses), divisor sempre 3 (sai o "3 × N"); pendências para razão 133 ÷ subsídio abaixo de 0,15, subsídio zero e dois 133 no mesmo mês; conferido em 245 planilhas manuais | _(preencher)_ |
 | 02/12/2026 | 1.5.0 | Decisão: meses prescritos ficam no cálculo, em cinza e com nota (marco = 5 anos antes da geração), para servir a cumprimentos de sentença | _(preencher)_ |
 | 02/12/2026 | 1.5.0 | Período até a correção; diferenças nunca negativas; abas anuais só com anos completos antes da correção; 13º soma 79.xx; meses trabalhados automáticos; Terço desde o início do período; data final das astreintes | _(preencher)_ |
 | 02/12/2026 | 1.4.0 | Decisão: 13º pago de 2022 em diante = só o valor da ficha (sem acréscimo manual) | _(preencher)_ |

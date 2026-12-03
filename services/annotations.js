@@ -71,6 +71,7 @@ export function monthsFromAnos(anos) {
     month,
     row: 2 + yearIdx * 12 + month,
     ferias: anos[year].adicional_de_ferias?.[month] || 0,
+    subsidio: anos[year].subsidio?.[month] || 0,
   })));
 }
 
@@ -165,24 +166,28 @@ export function buildSumNotes({
 }
 
 /**
- * Regra do Terço de férias, observada nas planilhas completadas à mão: para
- * cada mês com férias pagas, soma-se o noturno devido (coluna H) desde o mês
- * das férias anteriores (inclusive) ou dos 12 meses anteriores, o que for mais
- * recente, até o mês anterior às férias.
+ * Regra do Terço de férias (um único algoritmo para 1 ou mais férias no ano;
+ * decisão de 03/12/2026):
  *
- * Cada mês com adicional de férias pago (qualquer 133.xx) é um pedaço de
- * férias: férias fracionadas (ex.: um pedaço em março e outro em outubro)
- * viram uma linha por pedaço (decisão de 02/12/2026).
+ * 1. Pagamentos: cada mês do período com adicional de férias (133.xx, já
+ *    somados os códigos da mesma competência). O pagamento no primeiro mês do
+ *    período não gera linha (não há meses anteriores); depois do fim do
+ *    período, também não (essas linhas nem existem na aba de diferenças).
+ * 2. Janela de cada pagamento: do pagamento anterior (inclusive; para o 1º,
+ *    o início do período) até o mês anterior a ele, no máximo 12 meses. Soma
+ *    o noturno devido (coluna H da aba de diferenças).
+ * 3. Divisor do terço (coluna H da aba): sempre 3; a razão 133 pago ÷
+ *    subsídio do mês só gera alerta (ver fatorTerco).
  *
  * Trabalha sobre as linhas da aba de diferenças, para servir tanto à planilha
  * gerada quanto à conferência de planilhas antigas (com linhas apagadas).
  *
  * @param {{ row: number, year: number, ferias: number }[]} months linhas em ordem
- * @returns {{ year: number, fer: number, start: number, end: number }[]}
+ * @returns {{ year: number, fer: number, amount: number, adjacent: number[], start: number, end: number }[]}
  */
 export function tercoPeriods(months) {
   const firstDataRow = months[0]?.row ?? 2;
-  const feriasRows = months.filter(({ ferias }) => ferias > 0);
+  const feriasRows = months.filter(({ ferias, row }) => ferias > 0 && row > firstDataRow);
 
   return feriasRows.map(({ row: fer, year, ferias }, idx) => {
     const previous = idx > 0 ? feriasRows[idx - 1].row : firstDataRow;
@@ -202,25 +207,63 @@ export function tercoPeriods(months) {
   });
 }
 
-/** Fator de divisão do terço: 3, vezes o número de pedaços de férias no ano. */
-export const FATOR_TERCO = 3;
+/** Divisor do terço (coluna H): sempre 3, como nas 1.413 linhas manuais. */
+export const DIVISOR_TERCO = 3;
+/** Abaixo desta razão o 133 é provavelmente complemento de outra férias. */
+export const RAZAO_MINIMA = 0.15;
+
+const fmtRazao = (value) => value.toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 });
 
 /**
- * Preenche o Terço de férias. Ano com uma férias: colunas D, E e G da linha
- * do modelo. Ano com férias fracionadas (N pagamentos em meses diferentes):
- * uma linha por pedaço, cada uma com o adicional pago naquele mês em C e o
- * terço sem reflexo repartido (fator 3 × N em H).
+ * Divisor do terço e pendências do pagamento. Divisor sempre 3 (decisão de
+ * 03/12/2026: nas 245 planilhas manuais o escritório usou 3 em todas as
+ * linhas, e nenhum pagamento teve razão de "meio terço"). A razão 133 pago ÷
+ * subsídio (126.xx) do mês só serve de alerta: abaixo de 0,15 é provável
+ * complemento. Subsídio zero -> pendência, linha sem cálculo.
  *
+ * @returns {{ divisor: number|null, razao: number|null, pendencia: string|null }}
+ */
+export function fatorTerco({ pago, subsidio, competencia }) {
+  if (!(subsidio > 0)) {
+    return {
+      divisor: null,
+      razao: null,
+      pendencia: `PENDÊNCIA: subsídio zero em ${competencia}, mês do pagamento do 133: linha não calculada, conferir manualmente.`,
+    };
+  }
+  const razao = pago / subsidio;
+  return {
+    divisor: DIVISOR_TERCO,
+    razao,
+    pendencia: razao < RAZAO_MINIMA
+      ? `PENDÊNCIA: 133 fora do padrão em ${competencia}: razão ${fmtRazao(razao)} (abaixo de 0,15, provável complemento), conferir manualmente.`
+      : null,
+  };
+}
+
+/**
+ * Preenche o Terço de férias: uma linha por pagamento (linhas extras abaixo
+ * da linha do ano quando há mais de um no ano), todas com as mesmas colunas:
+ * C = adicional pago no mês, D/E = noturno devido na janela e nº de meses,
+ * G = remuneração do mês, H = divisor pela razão (ver fatorTerco).
+ *
+ * @param {object} p
+ * @param {object} [p.composicao] códigos somados por ano, para a pendência
+ *   de dois 133 na mesma competência
  * @returns {{
  *   inserts: { afterRow: number, count: number }[],
  *   values: { row: number, cells: Record<string, string|number> }[],
  *   notes: object[],
+ *   pendencias: { ano: number, mensagem: string }[],
  *   finalRowOfYear: (year: number) => number,
  * }}
  */
-export function buildTercoFill({ anos, months = monthsFromAnos(anos), rowOfYear, firstYear, lastYear }) {
+export function buildTercoFill({
+  anos, months = monthsFromAnos(anos), rowOfYear, firstYear, lastYear, composicao = {},
+}) {
   // Só férias dentro do período (as linhas da aba de diferenças).
   const periods = tercoPeriods(months.map(({ row, year, ferias }) => ({ row, year, ferias })));
+  const monthOfRow = new Map(months.map((m) => [m.row, m]));
 
   // Linhas extras: o modelo tem uma linha por ano.
   const extraByYear = {};
@@ -241,57 +284,63 @@ export function buildTercoFill({ anos, months = monthsFromAnos(anos), rowOfYear,
 
   const values = [];
   const notes = [];
+  const pendencias = [];
 
   for (let year = firstYear; year <= lastYear; year++) {
     const yearPeriods = periods.filter((p) => p.year === year);
-    if (!yearPeriods.length) {
-      continue;
-    }
-    const pieces = yearPeriods.length;
-    const multiple = pieces > 1;
-    const fator = FATOR_TERCO * pieces;
     const baseRow = finalRowOfYear(year);
-    const meses = yearPeriods.map(({ fer }) => monthLabel(months, fer)).join(', ');
 
-    yearPeriods.forEach(({ fer, start, end, adjacent }, idx) => {
+    yearPeriods.forEach(({ fer, amount, start, end, adjacent }, idx) => {
       const row = baseRow + idx;
+      const m = monthOfRow.get(fer);
+      const competencia = monthLabel(months, fer);
+      const subsidio = m?.subsidio ?? anos?.[m?.year]?.subsidio?.[m?.month] ?? 0;
+      const { divisor, razao, pendencia } = fatorTerco({ pago: amount, subsidio, competencia });
 
-      if (end < start) {
-        notes.push({
-          tab: TABS.terco,
-          row,
-          col: 3,
-          text: `Férias no primeiro mês do período (${monthLabel(months, fer)}): não há meses anteriores para somar. Preencher à mão. Conferir.`,
-        });
-        return;
+      const avisos = [];
+      if (pendencia) {
+        avisos.push(pendencia);
       }
+      // Dois códigos 133.xx no mesmo mês: somados num pagamento só.
+      const codigos = (composicao[m?.year]?.adicional_de_ferias || [])
+        .filter(({ values: v }) => v?.[m?.month] > 0)
+        .map(({ code }) => code);
+      if (codigos.length > 1) {
+        avisos.push(`PENDÊNCIA: dois períodos pagos juntos em ${competencia} (${codigos.join(' + ')}, somados): conferir manualmente.`);
+      }
+      avisos.forEach((mensagem) => pendencias.push({ ano: year, mensagem }));
 
       const count = end - start + 1;
       const cells = {
+        A: `01/01/${year}`,
+        B: 1,
+        C: `=${AN}!E${fer}`,
         D: `=SUM(${AN}!H${start}:H${end})`,
         E: count,
+        F: `=D${row}/E${row}`,
         G: `=${AN}!F${fer}`,
+        H: divisor,
+        I: `=G${row}/H${row}`,
+        J: `=F${row}+I${row}`,
+        K: `=MAX(0;J${row}-C${row})`,
       };
-      if (multiple) {
-        Object.assign(cells, {
-          A: `01/01/${year}`,
-          B: 1,
-          C: `=${AN}!E${fer}`,
-          F: `=D${row}/E${row}`,
-          H: fator,
-          I: `=G${row}/H${row}`,
-          J: `=F${row}+I${row}`,
-          K: `=MAX(0;J${row}-C${row})`,
-        });
+      if (divisor === null) {
+        // Subsídio zero: só a identificação do pagamento; o resto à mão.
+        for (const col of ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K']) {
+          cells[col] = '';
+        }
       }
       values.push({ row, cells });
 
       const period = count === 1
         ? `de ${monthLabel(months, start)} (1 mês`
         : `de ${monthLabel(months, start)} a ${monthLabel(months, end)} (${count} meses`;
-      const multi = multiple
-        ? ` Férias fracionadas: ${pieces} pagamentos no ano (${meses}). Uma linha por pedaço, com o adicional pago naquele mês em C e o terço sem reflexo repartido (fator ${FATOR_TERCO} × ${pieces} = ${fator} em H).`
+      const multi = yearPeriods.length > 1
+        ? ` ${yearPeriods.length} pagamentos de férias no ano (${yearPeriods.map((p) => monthLabel(months, p.fer)).join(', ')}): uma linha por pagamento.`
         : '';
+      const fator = divisor === null
+        ? ''
+        : ` Divisor ${divisor} em H; 133 pago ÷ subsídio do mês = ${fmtRazao(razao)}.`;
       const neighbor = adjacent.length
         ? ` ATENÇÃO: também houve adicional de férias em ${adjacent.map((r) => monthLabel(months, r)).join(' e ')}. `
           + 'Pode ser complemento ou diferença da mesma férias: conferir se deve ser uma linha só.'
@@ -301,12 +350,12 @@ export function buildTercoFill({ anos, months = monthsFromAnos(anos), rowOfYear,
         row,
         col: 3,
         text: `Preenchido automaticamente: noturno devido ${period}, desde as férias anteriores e no máximo 12). `
-          + `Férias em ${monthLabel(months, fer)}.${multi}${neighbor} Conferir.`,
+          + `Férias em ${competencia}.${multi}${fator}${neighbor}${avisos.length ? ` ${avisos.join(' ')}` : ''} Conferir.`,
       });
     });
   }
 
-  return { inserts, values, notes, finalRowOfYear };
+  return { inserts, values, notes, pendencias, finalRowOfYear };
 }
 
 /**

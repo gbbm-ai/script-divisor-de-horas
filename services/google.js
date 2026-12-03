@@ -411,10 +411,11 @@ export async function populateSpreadsheet({
     });
   }
 
-  // Terço de férias: colunas D, E e G (férias depois do período não entram).
+  // Terço de férias: uma linha por pagamento de férias, divisor pela razão
+  // 133 ÷ subsídio (férias depois do período não entram).
   const terco = hasYears
-    ? buildTercoFill({ anos, months, rowOfYear, firstYear, lastYear })
-    : { inserts: [], values: [], notes: [] };
+    ? buildTercoFill({ anos, months, rowOfYear, firstYear, lastYear, composicao })
+    : { inserts: [], values: [], notes: [], pendencias: [] };
 
   if (terco.inserts.length) {
     // Ano com mais de uma férias: uma linha a mais por férias, logo abaixo
@@ -483,7 +484,7 @@ export async function populateSpreadsheet({
     ],
   });
 
-  return { period, firstYear, lastYear };
+  return { period, firstYear, lastYear, pendencias: terco.pendencias };
 }
 
 /** Fundo cinza nas linhas prescritas (só a cor de fundo; o resto da formatação fica). */
